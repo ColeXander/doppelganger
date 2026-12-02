@@ -51,7 +51,7 @@ bool init_accel() {
         Serial.println("Failed to init ICM-20948 over SPI.");
         return false;
     }
-    icm.setAccelRange(ICM_20948_ACCEL_RANGE_16_G);
+    icm.setAccelRange(ICM20948_ACCEL_RANGE_16_G);
     icm.setGyroRange(ICM20948_GYRO_RANGE_2000_DPS);
     icm.setAccelRateDivisor(0);
     icm.setGyroRateDivisor(0);
@@ -86,7 +86,7 @@ MeltyState update_accel() {
     }
 
     float gyroOmega = gyro.gyro.z - gyroZBias;
-    if (fabsf(gyroOmega) < 0.025f) {
+    if (fabsf(gyroOmega) < 0.05f) {
         gyroOmega = 0.0f;
     }
 

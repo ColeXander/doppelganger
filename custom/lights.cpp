@@ -28,7 +28,7 @@ static float wrap_2pi(float angle) {
 static void startup_white_pulse() {
     for (int level = 0; level <= 255; level += 5) {
         topStick.fill(topStick.Color(0, 0, 0, level));
-        bottomMini.fill(bottomMini..Color(level, level, level));
+        bottomMini.fill(bottomMini.Color(level, level, level));
         topStick.show();
         bottomMini.show();
         delay(5);
@@ -38,7 +38,7 @@ static void startup_white_pulse() {
         topStick.fill(topStick.Color(0, 0, 0, level));
         bottomMini.fill(bottomMini.Color(level, level, level));
         topStick.show();
-        bottomStick.show();
+        bottomMini.show();
         delay(4);
     }
 
@@ -64,7 +64,7 @@ void init_lights() {
     prevImuMicros = micros();
 }
 
-void updateLights(const LedMapEntry*, ledMap,
+void update_lights(const LedMapEntry* ledMap,
     size_t count,
     float headingRad,
     float omegaRad,
@@ -75,12 +75,14 @@ void updateLights(const LedMapEntry*, ledMap,
     if (imuTimestampMicros != prevImuMicros) {
         float imuDt = (imuTimestampMicros - prevImuMicros) * 1e-6f;
         if (imuDt > 0.0f && imuDt < 0.1f) {
-            float rawAlpha = (omgeaRad - prevOmegaRad) / imuDt;
+            float rawAlpha = (omegaRad - prevOmegaRad) / imuDt;
             cachedAlphaRad += 0.25f * (rawAlpha - cachedAlphaRad);
         }
         prevOmegaRad  = omegaRad;
         prevImuMicros = imuTimestampMicros;
     }
+
+    float dtNow = (micros() - imuTimestampMicros) * 1e-6f; // bug fix line
 
     float predictedHeading = headingRad
                            + (omegaRad * dtNow)
@@ -96,7 +98,7 @@ void updateLights(const LedMapEntry*, ledMap,
         bool shouldLight = (err <= entry.halfWidthRad);
 
         if (entry.chain == CHAIN_TOP_STICK) {
-            uint32_t targetColor = shouldLight;
+            uint32_t targetColor = shouldLight
                 ? topStick.Color(entry.r, entry.g, entry.b, entry.w)
                 : 0;
             if (topStick.getPixelColor(entry.pixelIndex) != targetColor) {
@@ -104,7 +106,7 @@ void updateLights(const LedMapEntry*, ledMap,
                 topDirty = true;
             }
         } else {
-            uint32_t targetColor = shouldLight;
+            uint32_t targetColor = shouldLight
                 ? bottomMini.Color(entry.r, entry.g, entry.b)
                 : 0;
             if (bottomMini.getPixelColor(entry.pixelIndex) != targetColor) {

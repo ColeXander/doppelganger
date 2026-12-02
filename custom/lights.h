@@ -5,7 +5,7 @@
 #define BOTTOM_MINI_PIN 21
 
 #define TOP_STICK_COUNT    8
-#define BOTTOM_MINI_COUUNT 1
+#define BOTTOM_MINI_COUNT 1
 
 enum NeoPixelChain {
     CHAIN_TOP_STICK  =  0,

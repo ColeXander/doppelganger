@@ -41,7 +41,7 @@ static bool read_ibus() {
             }
             uint16_t rxChecksum = buffer[30] | (buffer[31] << 8);
 
-            if (checksum = rxChecksum) {
+            if (checksum == rxChecksum) {
                 for (int ch = 0; ch < 14; ch++) {
                     channels[ch] = buffer[2 + ch * 2] | (buffer[3 + ch * 2] << 8);
                 }
@@ -85,7 +85,7 @@ void update_control() {
         float moveX        = normalize_stick(channels[0]);     // CH1: Right Stick Left/Right
         float moveY        = normalize_stick(channels[1]);     // CH2: Right Stick Up/Down
         float spinThrottle = normalize_0_to_1(channels[2]);    // CH3: Left Stick Up/Down
-        float headingTurn  = normalize_stick(channels[3]);     // CH4: Left Stick Left/Right
+        float headingTurn  = normalize_stick(channels[3], 5);     // CH4: Left Stick Left/Right
 
         // Switches
         bool wantArm        = (channels[4] > 1500);            // CH5 (SWA): Leftmost switch
@@ -102,7 +102,6 @@ void update_control() {
                 fabsf(headingTurn) < 0.08f &&
                 fabsf(moveX) < 0.08f &&
                 fabsf(moveY) < 0.08f
-                localArmed = true;
             ) {
                 localArmed = true;
             }

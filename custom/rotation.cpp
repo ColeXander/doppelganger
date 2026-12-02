@@ -36,7 +36,7 @@ static void set_raw_motors(int speedA, int speedB) {
         digitalWrite(BIN1_PIN, LOW);
         digitalWrite(BIN2_PIN, LOW);
     }
-    ledcWrite(PWMB_PIN, abs(speedB))
+    ledcWrite(PWMB_PIN, abs(speedB));
 }
 
 static void apply_hardware_brake() {
@@ -82,7 +82,7 @@ void update_rotation(const ControlState& ctrl, float headingRad, float dt) {
 
     if (ctrl.brake) {
         apply_hardware_brake();
-        return();
+        return;
     }
 
     switch (ctrl.driveMode) {
@@ -137,7 +137,7 @@ void update_rotation(const ControlState& ctrl, float headingRad, float dt) {
                 const float MAX_MAX_PWM_CHANGE = 140.0f;
                 float maxPwmChange = MIN_MAX_PWM_CHANGE + ctrl.leftKnob * (MAX_MAX_PWM_CHANGE - MIN_MAX_PWM_CHANGE);
 
-                modOffset = consf(phase) * transMag * maxPwmChange;
+                modOffset = cosf(phase) * transMag * maxPwmChange;
             }
 
             // CCW spin, flip signs if wiring spins CW instead of CCW

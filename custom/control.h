@@ -6,10 +6,10 @@
 // Transmitter pin not currently used
 
 enum DriveMode {
-    MODE_OFF    = 0;
-    MODE_RC_CAR = 1;
-    MODE_MELTY  = 2;
-}
+    MODE_OFF    = 0,
+    MODE_RC_CAR = 1,
+    MODE_MELTY  = 2
+};
 
 struct ControlState {
     bool      armed;
@@ -22,7 +22,7 @@ struct ControlState {
     float     moveX;
     float     leftKnob;
     float     rightKnob;
-}
+};
 
 void init_control();
 void update_control();

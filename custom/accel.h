@@ -14,7 +14,7 @@ struct MeltyState {
 };
 
 // Core lifecycle functions
-bool init_accel() {}
+bool init_accel();
 MeltyState update_accel();
 
 // Calibration & live tuning functions

@@ -1,2 +1,7 @@
 /temp
-/custom/sim
+/melt/build/
+/melt/.clangd
+/melt/compile_commands.json
+/melt/*.bin
+/melt/*.elf
+compile_commands.json

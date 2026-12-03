@@ -74,7 +74,7 @@ void stop_rotation() {
     set_raw_motors(0, 0);
 }
 
-void update_rotation(const ControlState& ctrl, float headingRad, float dt) {
+void update_rotation(const ControlState& ctrl, float headingRad, float omegaRad, float dt) {
     if (!ctrl.armed || !ctrl.rxConnected) {
         stop_rotation();
         return;
@@ -122,27 +122,38 @@ void update_rotation(const ControlState& ctrl, float headingRad, float dt) {
                 break;
             }
 
+            const float MIN_MAX_PWM_CHANGE = 20.0f;
+            const float MAX_MAX_PWM_CHANGE = 160.0f;
+            float maxPwmChange = MIN_MAX_PWM_CHANGE + ctrl.leftKnob * (MAX_MAX_PWM_CHANGE - MIN_MAX_PWM_CHANGE);
+
             float transMag = hypotf(ctrl.moveX, ctrl.moveY);
             transMag = constrain(transMag, 0.0f, 1.0f);
 
             float modOffset = 0.0f;
+            float activePulse = 0.0f;
+
             if (transMag > 0.05f) {
                 float targetMoveAngle = atan2f(-ctrl.moveX, ctrl.moveY);
 
-                float phase = headingRad - targetMoveAngle;
+                // N20 gearboxes have higher rotational lag: start at 0.018s (18ms)
+                const float MOTOR_LAG_SEC = 0.018f;
+                float phaseLead = omegaRad * MOTOR_LAG_SEC;
 
-                // Modulate motor power sinusoidally once per rotation to translate
-                // Tune TRANSLATION_GAIN (e.g., 0.35 = up to 35% PWM pulse) to balance speed vs. spin RPM
-                const float MIN_MAX_PWM_CHANGE = 15.0f;
-                const float MAX_MAX_PWM_CHANGE = 140.0f;
-                float maxPwmChange = MIN_MAX_PWM_CHANGE + ctrl.leftKnob * (MAX_MAX_PWM_CHANGE - MIN_MAX_PWM_CHANGE);
+                float phase = (headingRad + phaseLead) - targetMoveAngle;
 
-                modOffset = cosf(phase) * transMag * maxPwmChange;
+                // Steep rounded square wave via tanh(): gives ~92% of bang-bang speed
+                // without slamming N20 brass gearbox teeth with instant polarity reversals
+                float waveShape = tanhf(3.0f * cosf(phase));
+
+                activePulse = transMag * maxPwmChange;
+                modOffset   = waveShape * activePulse;
             }
 
+            float effectiveBaseSpin = fminf(baseSpin, 255.0f - activePulse);
+
             // CCW spin, flip signs if wiring spins CW instead of CCW
-            float motorA = -baseSpin + modOffset;
-            float motorB =  baseSpin - modOffset;
+            float motorA = constrain(-effectiveBaseSpin + modOffset, -255.0f, 0.0f);
+            float motorB = constrain( effectiveBaseSpin - modOffset,  0.0f, 255.0f);
 
             currentMotorA = constrain(motorA, -255.0f, 255.0f);
             currentMotorB = constrain(motorB, -255.0f, 255.0f);

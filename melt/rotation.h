@@ -17,6 +17,6 @@
 
 void init_rotation();
 
-void update_rotation(const ControlState& ctrl, float headingRad, float dt);
+void update_rotation(const ControlState& ctrl, float headingRad, float omegaRad, float dt);
 
 void stop_rotation();

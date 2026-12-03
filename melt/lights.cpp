@@ -12,6 +12,11 @@ static float    prevOmegaRad   = 0.0f;
 static uint32_t prevImuMicros  = 0;
 static float    cachedAlphaRad = 0.0f;
 
+static float    lastLeftKnob       = -1.0f;
+static float    lastRightKnob      = -1.0f;
+static uint32_t knobDisplayUntilMs = 0;
+static bool     showingLeftKnob    = true;
+
 static float shortest_angle_diff(float a, float b) {
     float diff = fmodf(fabsf(a - b), TWO_PI);
     return (diff > PI) ? (TWO_PI - diff) : diff;
@@ -48,6 +53,33 @@ static void startup_white_pulse() {
     bottomMini.show();
 }
 
+static void render_knob_bar(float value0to1, bool isLeft) {
+    value0to1 = constrain(value0to1, 0.0f, 1.0f);
+
+    int litCount = (int)roundf(value0to1 * (TOP_STICK_COUNT - 1)) + 1;
+    uint32_t activeColor = isLeft
+        ? topStick.Color(255, 110, 0, 0)
+        : topStick.Color(0, 140, 255, 0);
+
+    bool topDirty = false;
+    for (uint8_t i = 0; i < TOP_STICK_COUNT; i++) {
+        uint32_t target = (i < litCount) ? activeColor : 0;
+        if (topStick.getPixelColor(i) != target) {
+            topStick.setPixelColor(i, target);
+            topDirty = true;
+        }
+    }
+
+    if (topDirty) {
+        topStick.show();
+    }
+
+    if (bottomMini.getPixelColor(0) != 0) {
+        bottomMini.setPixelColor(0, 0);
+        bottomMini.show();
+    }
+}
+
 void init_lights() {
     topStick.begin();
     topStick.setBrightness(255);
@@ -68,7 +100,9 @@ void update_lights(const LedMapEntry* ledMap,
     size_t count,
     float headingRad,
     float omegaRad,
-    uint32_t imuTimestampMicros
+    uint32_t imuTimestampMicros,
+    float leftKnob,
+    float rightKnob
 ) {
     if (!ledMap || count == 0) return;
 
@@ -82,7 +116,32 @@ void update_lights(const LedMapEntry* ledMap,
         prevImuMicros = imuTimestampMicros;
     }
 
-    float dtNow = (micros() - imuTimestampMicros) * 1e-6f; // bug fix line
+    if (lastLeftKnob < 0.0f || lastRightKnob < 0.0f) {
+        lastLeftKnob  = leftKnob;
+        lastRightKnob = rightKnob;
+    } else {
+        uint32_t nowMs = millis();
+        if (fabsf(leftKnob - lastLeftKnob) > 0.02f) {
+            lastLeftKnob       = leftKnob;
+            showingLeftKnob    = true;
+            knobDisplayUntilMs = nowMs + 1500; // Show bar for 1.5 seconds
+        }
+        if (fabsf(rightKnob - lastRightKnob) > 0.02f) {
+            lastRightKnob      = rightKnob;
+            showingLeftKnob    = false;
+            knobDisplayUntilMs = nowMs + 1500; // Show bar for 1.5 seconds
+        }
+    }
+
+    if (millis() < knobDisplayUntilMs && fabsf(omegaRad) < 15.0f) {
+        render_knob_bar(showingLeftKnob ? leftKnob : rightKnob, showingLeftKnob);
+        return;
+    }
+
+    float dtNow = (micros() - imuTimestampMicros) * 1e-6f;
+    if (dtNow < 0.0f || dtNow > 0.05f) {
+        dtNow = 0.0f;
+    }
 
     float predictedHeading = headingRad
                            + (omegaRad * dtNow)

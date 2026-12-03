@@ -59,15 +59,16 @@ void driveAndSensorCore(void *pvParameters) {
         while (aimedHeadingRad >= TWO_PI) aimedHeadingRad -= TWO_PI;
         while (aimedHeadingRad < 0.0f)    aimedHeadingRad += TWO_PI;
 
-        if (!ctrl.armed || !ctrl.rxConnected) {
+        if (!ctrl.rxConnected) {
             digitalWrite(STATUS_LED_PIN, (millis() / 250) % 2);
             lights_all_off();
         } else {
-            digitalWrite(STATUS_LED_PIN, HIGH);
-            update_lights(MELTY_LED_MAP, MELTY_LED_COUNT, aimedHeadingRad, imu.omegaRad, imuTimestamp);
+            digitalWrite(STATUS_LED_PIN, ctrl.armed ? HIGH : ((millis() / 250) % 2));
+            update_lights(MELTY_LED_MAP, MELTY_LED_COUNT, aimedHeadingRad, imu.omegaRad,
+                          imuTimestamp, ctrl.leftKnob, ctrl.rightKnob);
         }
 
-        update_rotation(ctrl, aimedHeadingRad, dt);
+        update_rotation(ctrl, aimedHeadingRad, imu.omegaRad, dt);
 
         portENTER_CRITICAL(&telemMux);
         telemRpm        = (imu.omegaRad * 60.0f) / TWO_PI;
@@ -97,13 +98,15 @@ void recieverAndTelemCore(void *pvParameters) {
             sat = telemSaturated;
             portEXIT_CRITICAL(&telemMux);
 
-            Serial.printf("RX:%s | %s | Mode:%d | RPM:%6.1f%s | Hdg:%5.1f\n",
+            Serial.printf("RX:%s | %s | Mode:%d | RPM:%6.1f%s | Hdg:%5.1f | L:%.0f%% R:%.0f%%\n",
                           ctrl.rxConnected ? "OK " : "LST",
                           ctrl.armed ? "ARMED   " : "DISARMED",
                           (int)ctrl.driveMode,
                           rpm,
                           sat ? "!" : " ",
-                          deg);
+                          deg,
+                          ctrl.leftKnob * 100.0f,
+                          ctrl.rightKnob * 100.0f);
         }
 
         vTaskDelay(pdMS_TO_TICKS(5));

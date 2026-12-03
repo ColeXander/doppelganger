@@ -29,6 +29,8 @@ void update_lights(const LedMapEntry* ledMap,
                    size_t count,
                    float headingRad,
                    float omegaRad,
-                   uint32_t imuTimestampMicros);
+                   uint32_t imuTimestampMicros,
+                   float leftKnob,
+                   float rightKnob);
 
 void lights_all_off();
